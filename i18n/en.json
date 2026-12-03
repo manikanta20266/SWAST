@@ -1,0 +1,191 @@
+{
+  "meta": {
+    "appName": "Project SWAST",
+    "tagline": "Stronger support. Safer choices. Healthier futures."
+  },
+  "common": {
+    "next": "Next",
+    "back": "Back",
+    "submit": "Submit answers",
+    "submitting": "Submitting…",
+    "preferNotToSay": "Prefer not to say",
+    "requiredError": "Please choose an answer, or choose “Prefer not to say”.",
+    "language": "Language",
+    "english": "English",
+    "kannada": "ಕನ್ನಡ",
+    "optional": "Optional",
+    "of": "of",
+    "close": "Close"
+  },
+  "landing": {
+    "kicker": "Anonymous student survey",
+    "college": "College",
+    "privacyTitle": "Your privacy comes first",
+    "privacyPoints": [
+      "You are never asked for your name, student ID, email, phone number or any device detail.",
+      "Your answers cannot be linked back to you or to a login.",
+      "Results are only shown as group totals, and small groups are never shown.",
+      "This survey does not track you. It uses no cookies and no analytics."
+    ],
+    "consentTitle": "Before you start",
+    "consentBody": "This survey is voluntary and takes about 5 minutes. You can stop at any time by closing this page. Only students aged 18 or older should take part.",
+    "consentCheckbox": "I am 18 or older. I understand this is voluntary and anonymous, and I agree to take part.",
+    "start": "Start the survey",
+    "helpLink": "Need support now?",
+    "scopeNote": "Questions cover alcohol, cannabis, inhalants and other substances. There are no right or wrong answers.",
+    "closedTitle": "This survey is closed",
+    "closedBody": "This link is no longer collecting responses. Thank you for your interest. If you need support, please visit the help page.",
+    "invalidTitle": "This survey link is not valid",
+    "invalidBody": "Please ask your college for the current survey link.",
+    "viewHelp": "See support options"
+  },
+  "survey": {
+    "aboutTitle": "About you",
+    "aboutNote": "These broad groups help the college understand results without identifying anyone.",
+    "ageQuestion": "What is your age group?",
+    "yearQuestion": "Which year of study are you in?",
+    "streamQuestion": "Which stream are you in?",
+    "genderQuestion": "Gender (optional)",
+    "progress": "Question {current} of {total}",
+    "sectionProgress": "Part {current} of {total}",
+    "sensitiveNote": "This part is sensitive. Every question has a “Prefer not to say” option.",
+    "useNote": "These questions are optional. You can choose “Prefer not to say” for any of them.",
+    "section": {
+      "about": "About you",
+      "peer": "Friends and social life",
+      "family": "Family and home",
+      "campus": "College life",
+      "individual": "Coping and daily life",
+      "system": "Getting help",
+      "use": "Substance use (optional)"
+    },
+    "options": {
+      "agree": {
+        "1": "Strongly disagree",
+        "2": "Disagree",
+        "3": "Neither agree nor disagree",
+        "4": "Agree",
+        "5": "Strongly agree"
+      },
+      "frequency": {
+        "0": "Never",
+        "1": "Rarely",
+        "2": "Sometimes",
+        "3": "Often",
+        "4": "Very often"
+      },
+      "confidence": {
+        "1": "Not at all confident",
+        "2": "Slightly confident",
+        "3": "Moderately confident",
+        "4": "Confident",
+        "5": "Extremely confident"
+      },
+      "ease": {
+        "1": "Very difficult",
+        "2": "Difficult",
+        "3": "Neither difficult nor easy",
+        "4": "Easy",
+        "5": "Very easy"
+      },
+      "friends": {
+        "0": "None of them",
+        "1": "A few",
+        "2": "About half",
+        "3": "Most of them",
+        "4": "Almost all"
+      },
+      "firstUse": {
+        "never": "I have never used any of these",
+        "u15": "Before age 15",
+        "b15to17": "Age 15-17",
+        "a18": "Age 18 or later"
+      }
+    },
+    "q": {
+      "peer_norms_friends_use": "How many of your close friends do you think use alcohol or other substances?",
+      "peer_offer_pressure": "In the last 6 months, how often has someone offered you alcohol or another substance?",
+      "peer_refusal_confidence": "If someone offered you a substance, how confident are you that you could say no?",
+      "peer_support": "I have at least one close friend I can talk to when I am stressed.",
+      "family_communication": "I can talk to a parent or family member about things that worry me.",
+      "family_support": "Someone in my family would help me get support if I asked.",
+      "family_conflict": "In the last month, how often did tension at home make it hard to focus on studies?",
+      "campus_access_easy": "How easy is it to get alcohol or other substances near my college?",
+      "campus_unsafe_events": "In the last 6 months, how often have you seen or heard about a substance-related unsafe event on or near campus?",
+      "campus_policy_aware": "I know what my college's rules say about alcohol and other substances.",
+      "campus_belonging": "I feel that I belong at this college.",
+      "campus_engaged": "I take part in at least one club, sport or other activity at college.",
+      "ind_stress": "In the last 30 days, how often have you felt stressed or overwhelmed?",
+      "ind_coping": "I have ways of coping that help me when I feel stressed.",
+      "ind_risk_perception": "Using cannabis regularly is risky for someone my age.",
+      "ind_knowledge": "I can tell the difference between facts and myths about alcohol and other substances.",
+      "consistency_plan_a": "I plan my study work ahead of time.",
+      "consistency_plan_b": "I leave my study work until the last moment.",
+      "consistency_refuse_a": "I find it easy to say no to something I do not want to do.",
+      "consistency_refuse_b": "I find it hard to say no when friends ask me to do something I do not want to do.",
+      "sys_service_aware": "I know where to get free, confidential help for substance-related concerns near my college.",
+      "sys_help_comfort": "If I needed help, I would feel comfortable talking to a counsellor or health worker.",
+      "sys_14446_aware": "I know about the national helpline 14446.",
+      "sys_trust_confidential": "I believe college support services would keep my information private.",
+      "use_age_first_band": "How old were you when you first used alcohol or another substance?",
+      "use_alcohol_30d": "In the last 30 days, how often did you drink alcohol?",
+      "use_cannabis_30d": "In the last 30 days, how often did you use cannabis?",
+      "use_inhalants_30d": "In the last 30 days, how often did you use inhalants (for example paint thinner or glue)?",
+      "use_other_30d": "In the last 30 days, how often did you use any other substance?"
+    },
+    "bands": {
+      "age": {
+        "18to20": "18-20",
+        "21to23": "21-23",
+        "24plus": "24 or older"
+      },
+      "year": {
+        "y1to2": "1st or 2nd year",
+        "y3plus": "3rd year or above"
+      },
+      "stream": {
+        "science": "Science / Technology",
+        "artsCommerceOther": "Arts / Commerce / Other"
+      },
+      "gender": {
+        "female": "Female",
+        "male": "Male",
+        "other": "Other",
+        "preferNotToSay": "Prefer not to say"
+      }
+    }
+  },
+  "thanks": {
+    "title": "Thank you",
+    "body": "Your answers were submitted anonymously. There is no way to link them back to you.",
+    "supportTitle": "Would you like to talk to someone?",
+    "supportBody": "Support is available. You do not need to share anything you do not want to.",
+    "supportCta": "See support options",
+    "disclaimer": "This is not a diagnosis or medical advice.",
+    "done": "Close this page",
+    "errorTitle": "Your answers were not saved",
+    "errorBody": "Something went wrong while submitting. Please try again. If it keeps failing, ask your college for help.",
+    "retry": "Try again"
+  },
+  "help": {
+    "title": "Where to get support",
+    "intro": "Talking to someone can help. These are existing services. Nothing on this page is a diagnosis or medical advice.",
+    "helplineTitle": "National Drug De-addiction Helpline 14446",
+    "helplineBody": "A toll-free Government of India helpline for substance-use concerns. You can call about your own use or about someone you care about.",
+    "call": "Call 14446",
+    "stepsTitle": "Talk to someone",
+    "steps": [
+      "Talk to someone you trust: a friend, a family member, a teacher or your college counsellor.",
+      "Ask your college about its counsellor or student support cell.",
+      "You can call the helpline 14446.",
+      "If someone is in immediate danger, contact local emergency services."
+    ],
+    "directoryTitle": "District support centres",
+    "directoryNote": "These directory entries are placeholders. Verify names, phone numbers and opening times locally before sharing them.",
+    "verified": "Last verified",
+    "demoEntry": "DEMO ENTRY, verify before use",
+    "disclaimer": "This page lists existing services only. This is not a diagnosis or medical advice. This page does not collect any information about you.",
+    "backHome": "Back to start",
+    "empty": "Directory entries are being verified. Please use the helpline above."
+  }
+}

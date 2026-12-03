@@ -1,0 +1,218 @@
+// Project SWAST data model.
+// SQLite for local/demo. To run on Postgres, change provider to "postgresql" and
+// set DATABASE_URL accordingly; no model uses SQLite-only features.
+// NOTE: Response intentionally has NO user, session, device, IP or cookie fields.
+// It links only to a college and a wave, plus broad bands and a day-precision date.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model District {
+  id        String   @id @default(cuid())
+  name      String
+  state     String   @default("Karnataka")
+  createdAt DateTime @default(now())
+
+  colleges  College[]
+  users     User[]
+  directory ServiceDirectoryEntry[]
+}
+
+model College {
+  id                 String   @id @default(cuid())
+  name               String
+  districtId         String
+  district           District @relation(fields: [districtId], references: [id])
+  enrolledCount      Int      @default(0)
+  isComparison       Boolean  @default(false)
+  // Manual pilot recommendation, set by the district lead. Never auto-generated.
+  recommendation     String?
+  recommendationNote String?
+  createdAt          DateTime @default(now())
+
+  focalUser User?             @relation("focal")
+  waves     Wave[]
+  responses Response[]
+  actions   ActionLog[]
+  gates     GateStatus[]
+  targets   ScorecardTarget[]
+}
+
+model Wave {
+  id           String    @id @default(cuid())
+  collegeId    String
+  college      College   @relation(fields: [collegeId], references: [id])
+  label        String // T0, T1, T2
+  status       String    @default("DRAFT") // DRAFT | OPEN | CLOSED
+  token        String    @unique // rotating random token, identifies campus + wave only
+  openedAt     DateTime?
+  closedAt     DateTime?
+  aggregatedAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  responses Response[]
+  aggregate WaveAggregate?
+
+  @@unique([collegeId, label])
+}
+
+// Group-level snapshot written when a wave is closed and aggregated, so that
+// aggregates survive deletion of the raw responses (retention job).
+model WaveAggregate {
+  id         String   @id @default(cuid())
+  waveId     String   @unique
+  wave       Wave     @relation(fields: [waveId], references: [id])
+  payload    String // JSON WaveSummary, aggregates only
+  computedAt DateTime @default(now())
+  computedBy String?
+}
+
+// Anonymous survey response. No person, session, device or order fields.
+model Response {
+  id          String   @id @default(cuid())
+  collegeId   String
+  college     College  @relation(fields: [collegeId], references: [id])
+  waveId      String
+  wave        Wave     @relation(fields: [waveId], references: [id])
+  ageBand     String // 18to20 | 21to23 | 24plus
+  yearBand    String // y1to2 | y3plus
+  streamGroup String // science | artsCommerceOther
+  gender      String? // female | male | other | preferNotToSay | null
+  answers     String // JSON text: questionId -> answer code. No free text.
+  qualityFlag Boolean  @default(false)
+  dateOnly    DateTime // day precision only
+
+  @@index([waveId])
+  @@index([collegeId, waveId])
+}
+
+model Question {
+  id        String  @id
+  factor    String // peer | family | campus | individual | system | use | consistency
+  section   String
+  type      String // scale | band
+  scale     String // agree | frequency | confidence | ease | friends | firstUse
+  direction String // risk | protective | none
+  order     Int
+  required  Boolean @default(true)
+  sensitive Boolean @default(false)
+  active    Boolean @default(true)
+}
+
+model RuleTableEntry {
+  id         String  @id
+  actionType String // peer_led_skills | family_connection | campus_environment | service_access
+  title      String
+  body       String
+  conditions String // JSON array of {indicator, direction, comparator, threshold}
+  enabled    Boolean @default(true)
+  order      Int     @default(0)
+}
+
+model ActionLog {
+  id           String    @id @default(cuid())
+  collegeId    String
+  college      College   @relation(fields: [collegeId], references: [id])
+  actionType   String
+  description  String
+  scheduledFor DateTime?
+  status       String    @default("PLANNED") // PLANNED | IN_PROGRESS | DONE
+  notes        String?
+  createdById  String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model ServiceDirectoryEntry {
+  id           String    @id @default(cuid())
+  name         String
+  type         String // helpline | district-centre | college-cell
+  districtId   String
+  district     District  @relation(fields: [districtId], references: [id])
+  lastVerified DateTime?
+  isDemo       Boolean   @default(true)
+  phone        String? // only 14446 may be used in demo data
+  notes        String?
+
+  tallies ServiceTally[]
+  staff   User[]
+}
+
+model ServiceTally {
+  id                String                @id @default(cuid())
+  centreId          String
+  centre            ServiceDirectoryEntry @relation(fields: [centreId], references: [id])
+  period            String // YYYY-MM
+  contacts          Int
+  viaCollegeHandoff Int
+  followUps         Int
+  submittedById     String?
+  submittedAt       DateTime              @default(now())
+
+  @@unique([centreId, period])
+}
+
+model GateStatus {
+  id        String   @id @default(cuid())
+  collegeId String
+  college   College  @relation(fields: [collegeId], references: [id])
+  gateKey   String
+  done      Boolean  @default(false)
+  evidence  String?
+  updatedAt DateTime @updatedAt
+
+  @@unique([collegeId, gateKey])
+}
+
+model ScorecardTarget {
+  id        String  @id @default(cuid())
+  collegeId String
+  college   College @relation(fields: [collegeId], references: [id])
+  metricKey String
+  target    String  @default("Set after T0")
+
+  @@unique([collegeId, metricKey])
+}
+
+// Staff accounts only. Students never authenticate and never have an account.
+model User {
+  id           String                 @id @default(cuid())
+  email        String                 @unique
+  name         String
+  passwordHash String
+  role         String // FOCAL | DISTRICT | CENTRE | ADMIN
+  districtId   String?
+  district     District?              @relation(fields: [districtId], references: [id])
+  collegeId    String?                @unique
+  college      College?               @relation("focal", fields: [collegeId], references: [id])
+  centreId     String?
+  centre       ServiceDirectoryEntry? @relation(fields: [centreId], references: [id])
+  createdAt    DateTime               @default(now())
+
+  auditLogs AuditLog[]
+}
+
+// Audit log of staff actions only. Never records students or survey routes.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id])
+  actorRole String
+  action    String
+  entity    String?
+  meta      String?
+  createdAt DateTime @default(now())
+}
+
+model Settings {
+  id            Int      @id @default(1)
+  minCell       Int      @default(20)
+  retentionDays Int      @default(180)
+  updatedAt     DateTime @updatedAt
+}
