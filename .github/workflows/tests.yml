@@ -12,11 +12,6 @@ jobs:
     name: npm test
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      DATABASE_URL: "file:./dev.db"
-      NEXTAUTH_URL: "http://localhost:3000"
-      NEXTAUTH_SECRET: "ci-only-placeholder-not-a-real-secret"
-      NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
