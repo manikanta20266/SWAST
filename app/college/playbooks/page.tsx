@@ -4,9 +4,10 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { StaffShell } from '@/components/staff-shell';
-import { HELPLINE_LABEL, NON_CAUSAL_DISCLAIMER } from '@/lib/constants';
+import { NON_CAUSAL_DISCLAIMER } from '@/lib/constants';
 import { PLAYBOOKS, playbookTargetLabels } from '@/lib/playbooks';
 import { requirePage } from '@/lib/session';
+import { PrintButton } from '@/components/print-button';
 
 export default async function PlaybooksPage() {
   await requirePage(['FOCAL']);

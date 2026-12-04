@@ -1,3 +1,5 @@
+import { requireApi } from '@/lib/session';
+
 export function demoModeEnabled(): boolean {
   return process.env.SWAST_DEMO_MODE === 'on'
 }
