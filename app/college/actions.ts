@@ -4,11 +4,15 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/db';
 import { requirePage } from '@/lib/session';
-import { assertNoPII, cleanText, isOneOf, ValidationError } from '@/lib/validate';
+import { assertNoPII, cleanText, isOneOf, parseOptionalInt, ValidationError } from '@/lib/validate';
+import { INDICATORS } from '@/lib/scoring';
 import { ACTION_STATUSES, ACTION_TYPES } from '@/lib/rules';
 import { recordAudit } from '@/lib/audit';
 import { summariseWave } from '@/lib/summary';
 import { toResponseRow } from '@/lib/rows';
+import { loadCollegeDashboard } from '@/lib/loaders';
+import { buildNinetyDayPlan, isIsoDate } from '@/lib/plan';
+import { playbookFor } from '@/lib/playbooks';
 
 async function getFocal() {
   const session = await requirePage(['FOCAL']);
@@ -38,11 +42,28 @@ export async function planAction(formData: FormData) {
   const notes = cleanText(formData.get('notes'), 400);
   const status = cleanText(formData.get('status'), 20);
   const scheduledRaw = cleanText(formData.get('scheduledFor'), 20);
+  const targetIndicator = cleanText(formData.get('targetIndicator'), 40);
+  const baselineRaw = cleanText(formData.get('baselineWaveLabel'), 10);
+  const ownerRole = cleanText(formData.get('ownerRole'), 80);
+  const sessionsHeld = parseOptionalInt(formData.get('sessionsHeld'), 0, 500);
+  const attendanceCount = parseOptionalInt(formData.get('attendanceCount'), 0, 100000);
 
   if (!isOneOf(actionType, ACTION_TYPES.map((type) => type.key))) redirect('/college?error=type#actions');
   if (!isOneOf(status, ACTION_STATUSES.map((item) => item.key))) redirect('/college?error=type#actions');
   if (description.length < 3) redirect('/college?error=empty#actions');
-  if (piiProblem(description, notes)) redirect('/college?error=pii#actions');
+  if (piiProblem(description, notes, ownerRole)) redirect('/college?error=pii#actions');
+  if (targetIndicator && !isOneOf(targetIndicator, INDICATORS.map((item) => item.key))) {
+    redirect('/college?error=type#actions');
+  }
+
+  // The baseline must be one of this college's own waves; never another campus.
+  let baselineWaveLabel: string | null = null;
+  if (targetIndicator) {
+    const waves = await prisma.wave.findMany({ where: { collegeId }, select: { label: true } });
+    const labels = waves.map((wave) => wave.label);
+    if (!baselineRaw || !labels.includes(baselineRaw)) redirect('/college?error=scope#actions');
+    baselineWaveLabel = baselineRaw;
+  }
 
   const scheduledFor = /^\d{4}-\d{2}-\d{2}$/.test(scheduledRaw)
     ? new Date(`${scheduledRaw}T00:00:00.000Z`)
@@ -56,11 +77,20 @@ export async function planAction(formData: FormData) {
       notes: notes || null,
       status,
       scheduledFor,
+      targetIndicator: targetIndicator || null,
+      baselineWaveLabel,
+      ownerRole: ownerRole || null,
+      sessionsHeld,
+      attendanceCount,
       createdById: session.user.id,
     },
   });
 
-  await recordAudit(session.user, 'action.create', 'ActionLog', { actionId: created.id, actionType });
+  await recordAudit(session.user, 'action.create', 'ActionLog', {
+    actionId: created.id,
+    actionType,
+    targetIndicator: targetIndicator || null,
+  });
   revalidatePath('/college');
   redirect('/college?saved=action#actions');
 }
@@ -74,7 +104,18 @@ export async function updateActionStatus(formData: FormData) {
   const action = await prisma.actionLog.findUnique({ where: { id: actionId }, select: { collegeId: true } });
   if (!action || action.collegeId !== collegeId) redirect('/college?error=scope#actions');
 
-  await prisma.actionLog.update({ where: { id: actionId }, data: { status } });
+  // Progress numbers are optional and group-level; a blank field leaves the stored value unchanged.
+  const sessionsHeld = parseOptionalInt(formData.get('sessionsHeld'), 0, 500);
+  const attendanceCount = parseOptionalInt(formData.get('attendanceCount'), 0, 100000);
+
+  await prisma.actionLog.update({
+    where: { id: actionId },
+    data: {
+      status,
+      ...(sessionsHeld !== null ? { sessionsHeld } : {}),
+      ...(attendanceCount !== null ? { attendanceCount } : {}),
+    },
+  });
   await recordAudit(session.user, 'action.update', 'ActionLog', { actionId, status });
   revalidatePath('/college');
   redirect('/college?saved=status#actions');
@@ -128,4 +169,59 @@ export async function closeWave(formData: FormData) {
   revalidatePath('/college');
   revalidatePath('/college/waves');
   redirect('/college/waves?saved=closed');
+}
+
+/**
+ * Turn the 90-day plan into planned entries in the action log.
+ *
+ * The plan is rebuilt on the server from the college's own dashboard data; only
+ * the wave label and start date are read from the form. Action types that are
+ * already planned or in progress are skipped so a click cannot duplicate work.
+ */
+export async function adoptPlan(formData: FormData) {
+  const { session, collegeId } = await getFocal();
+  const waveLabel = cleanText(formData.get('wave'), 10);
+  const startRaw = cleanText(formData.get('start'), 12);
+  const start = isIsoDate(startRaw) ? startRaw : new Date().toISOString().slice(0, 10);
+
+  // Rebuild the plan on the server so nothing is trusted from the browser.
+  const data = await loadCollegeDashboard(collegeId, waveLabel || undefined);
+  if (!data) redirect('/college/plan?error=scope');
+  if (waveLabel && !data.waves.some((wave) => wave.label === waveLabel)) redirect('/college/plan?error=scope');
+
+  const existing = await prisma.actionLog.findMany({ where: { collegeId }, select: { actionType: true, status: true } });
+  const plan = buildNinetyDayPlan({
+    waveLabel: data.dashboard.wave.label,
+    startDate: start,
+    suggestions: data.dashboard.suggestions,
+    actions: existing,
+  });
+
+  let created = 0;
+  for (const priority of plan.priorities) {
+    if (existing.some((action) => action.actionType === priority.actionType && action.status !== 'DONE')) continue;
+    const playbook = playbookFor(priority.actionType);
+    if (!playbook) continue;
+    const deliver = priority.phases.find((phase) => phase.key === 'deliver');
+    await prisma.actionLog.create({
+      data: {
+        collegeId,
+        actionType: priority.actionType,
+        description: `${playbook.title}: ${playbook.tagline}`,
+        notes: `Created from the 90-day plan (${plan.startDate} to ${plan.endDate}).`,
+        status: 'PLANNED',
+        scheduledFor: deliver ? new Date(`${deliver.startDate}T00:00:00.000Z`) : null,
+        targetIndicator: priority.targetIndicator,
+        baselineWaveLabel: data.dashboard.wave.label,
+        ownerRole: priority.ownerRole,
+        createdById: session.user.id,
+      },
+    });
+    created += 1;
+  }
+
+  await recordAudit(session.user, 'plan.adopt', 'ActionLog', { wave: data.dashboard.wave.label, created });
+  revalidatePath('/college');
+  revalidatePath('/college/plan');
+  redirect(`/college/plan?saved=plan&created=${created}`);
 }

@@ -127,6 +127,15 @@ model ActionLog {
   createdById  String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
+
+  // Outcome loop (all optional; existing rows keep working unchanged).
+  // The target is one survey indicator key, the baseline is a wave label such
+  // as T1, and progress is group-level only: no names or individual records.
+  targetIndicator   String? // indicator key from lib/scoring INDICATORS
+  baselineWaveLabel String? // wave label at the time the action was planned
+  ownerRole         String? // a role, never a person's name
+  sessionsHeld      Int? // number of sessions delivered
+  attendanceCount   Int? // group-level attendance count
 }
 
 model ServiceDirectoryEntry {

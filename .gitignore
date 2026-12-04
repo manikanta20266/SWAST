@@ -4,8 +4,12 @@ out/
 build/
 .env
 .env.local
+.env.*
+!.env.example
 *.db
 *.db-journal
+*.sqlite
+*.sqlite3
 prisma/dev.db
 prisma/dev.db-journal
 *.tsbuildinfo
@@ -15,5 +19,6 @@ coverage/
 
 .freebuff/
 .vercel/
+artifacts/
 npm-debug.log*
 yarn-error.log*

@@ -13,6 +13,9 @@ import { Suggestions } from '@/components/dashboard/suggestions';
 import { ActionPanel, type ActionRow } from '@/components/dashboard/action-panel';
 import { prisma } from '@/lib/db';
 import { loadCollegeDashboard } from '@/lib/loaders';
+import { evaluateActionOutcome } from '@/lib/outcomes';
+import { playbookFor, playbookHref } from '@/lib/playbooks';
+import { INDICATORS } from '@/lib/scoring';
 import { recordAudit } from '@/lib/audit';
 import { requirePage } from '@/lib/session';
 import { NON_CAUSAL_DISCLAIMER } from '@/lib/constants';
@@ -71,7 +74,17 @@ export default async function CollegeDashboardPage({
     scheduledFor: action.scheduledFor ? action.scheduledFor.toISOString().slice(0, 10) : null,
     notes: action.notes,
     updatedAt: action.updatedAt.toISOString().slice(0, 10),
+    targetIndicator: action.targetIndicator,
+    baselineWaveLabel: action.baselineWaveLabel,
+    ownerRole: action.ownerRole,
+    sessionsHeld: action.sessionsHeld,
+    attendanceCount: action.attendanceCount,
+    playbookHref: playbookHref(action.actionType),
+    // Computed on the server from privacy-filtered wave cells; the panel only renders it.
+    outcome: evaluateActionOutcome(action, data.waveScores, data.minCell),
   }));
+
+  const indicatorOptions = INDICATORS.map((indicator) => ({ key: indicator.key, label: indicator.label }));
 
   const riskChart = dashboard.factorProfile.risk
     .filter((cell) => !cell.suppressed)
@@ -90,6 +103,7 @@ export default async function CollegeDashboardPage({
   }));
 
   const planned = dashboard.suggestions.find((suggestion) => suggestion.actionType === searchParams.plan);
+  const plannedPlaybook = planned ? playbookFor(planned.actionType) : null;
 
   return (
     <StaffShell
@@ -264,6 +278,10 @@ export default async function CollegeDashboardPage({
         actions={actionRows}
         defaultActionType={planned?.actionType}
         defaultDescription={planned ? `${planned.title}: ${planned.body}` : undefined}
+        defaultTargetIndicator={plannedPlaybook?.targetIndicators[0]}
+        indicatorOptions={indicatorOptions}
+        currentWaveLabel={dashboard.wave.label}
+        playbookHref={planned ? playbookHref(planned.actionType) ?? undefined : undefined}
       />
 
       <div id="scorecard">

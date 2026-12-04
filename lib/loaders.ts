@@ -11,6 +11,8 @@ import { toResponseRow } from './rows';
 import { buildCampusDashboard, buildDistrictDashboard, type CampusDashboard, type CampusInput } from './payloads';
 import { parseConditions, type SuggestionRule } from './rules';
 import { SCALE_GATES } from './constants';
+import { metricCell } from './privacy';
+import type { WaveIndicatorScores } from './outcomes';
 
 type WaveRecord = {
   id: string;
@@ -66,7 +68,12 @@ function pickWave(waves: WaveRecord[], label?: string): WaveRecord | null {
 export async function loadCollegeDashboard(
   collegeId: string,
   waveLabel?: string,
-): Promise<{ dashboard: CampusDashboard; waves: { label: string; status: string }[] } | null> {
+): Promise<{
+  dashboard: CampusDashboard;
+  waves: { label: string; status: string }[];
+  minCell: number;
+  waveScores: WaveIndicatorScores[];
+} | null> {
   const college = await prisma.college.findUnique({
     where: { id: collegeId },
     include: { district: { select: { name: true } } },
@@ -119,9 +126,28 @@ export async function loadCollegeDashboard(
     minCell: settings.minCell,
   };
 
+  // Indicator cells per wave, in the same privacy-filtered shape the payload
+  // builders return. Ordered as loaded (oldest to newest) so the outcome loop
+  // can compare an action's baseline with the latest later wave.
+  const waveScores: WaveIndicatorScores[] = waves.map((wave) => {
+    const summary = summaries.get(wave.id) ?? summariseWave([]);
+    return {
+      waveLabel: wave.label,
+      status: wave.status,
+      cells: Object.fromEntries(
+        summary.indicators.map((indicator) => [
+          indicator.key,
+          metricCell(indicator.key, indicator.label, indicator.n, indicator.value, settings.minCell),
+        ]),
+      ),
+    };
+  });
+
   return {
     dashboard: buildCampusDashboard(input),
     waves: waves.map((wave) => ({ label: wave.label, status: wave.status })),
+    minCell: settings.minCell,
+    waveScores,
   };
 }
 
